@@ -1,17 +1,28 @@
 <template>
-  <div class="app-shell" :inert="auth.busy">
+  <div class="app-shell" :inert="auth.busy || navigationLoading">
     <a class="skip-link" href="#main-content">跳至主要內容</a>
     <AppHeader />
-    <div id="main-content" class="app-shell__main" tabindex="-1">
+    <div
+      id="main-content"
+      class="app-shell__main"
+      tabindex="-1"
+      :aria-busy="navigationLoading"
+    >
       <RouterView />
     </div>
     <AppFooter />
   </div>
-  <!-- 登入／登出／註冊共用過場；inert 暫停背景操作，避免重複送出或誤切頁。 -->
+  <!-- 會員操作與切頁共用遮罩；切頁僅顯示動畫，狀態名稱提供給輔助閱讀工具。 -->
   <Transition name="auth-loading">
-    <div v-if="auth.busy" class="auth-loading" role="status" aria-live="polite">
+    <div
+      v-if="auth.busy || navigationLoading"
+      class="auth-loading"
+      role="status"
+      aria-live="polite"
+      :aria-label="auth.busy ? '處理中，請稍候' : '頁面載入中'"
+    >
       <span class="auth-loading__spinner" aria-hidden="true" />
-      <p>處理中，請稍候…</p>
+      <p v-if="auth.busy">處理中，請稍候…</p>
     </div>
   </Transition>
 </template>
@@ -20,6 +31,7 @@
 import AppFooter from "./components/AppFooter.vue";
 import AppHeader from "./components/AppHeader.vue";
 import { useAuthStore } from "./stores/auth";
+import { navigationLoading } from "./router";
 
 const auth = useAuthStore();
 </script>

@@ -3,6 +3,7 @@ import {
   createWebHistory,
   type RouteRecordRaw,
 } from "vue-router";
+import { registerNavigationLoading } from "./navigationLoading";
 
 export const routes: RouteRecordRaw[] = [
   { path: "/", name: "home", component: () => import("../views/HomeView.vue") },
@@ -66,3 +67,5 @@ export const router = createRouter({
   routes,
   scrollBehavior: () => ({ top: 0 }),
 });
+
+export const navigationLoading = registerNavigationLoading(router);

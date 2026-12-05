@@ -66,11 +66,16 @@ async function submit() {
 </script>
 
 <template>
-  <main class="auth-view container">
-    <section class="auth-intro" aria-labelledby="register-title">
-      <h1 id="register-title">
-        {{ registered ? "註冊完成" : "建立帳號" }}
-      </h1>
+  <main
+    class="auth-view container"
+    :class="{ 'register-view--complete': registered }"
+  >
+    <section
+      v-if="!registered"
+      class="auth-intro"
+      aria-labelledby="register-title"
+    >
+      <h1 id="register-title">建立帳號</h1>
       <p class="auth-intro__description">
         建立帳號後，即可登入結帳及查詢訂單。
       </p>
@@ -79,32 +84,40 @@ async function submit() {
       </RouterLink>
     </section>
 
-    <section class="auth-card" aria-labelledby="register-form-title">
-      <header>
-        <h2 id="register-form-title">
-          {{ registered ? "帳號已建立" : "註冊資料" }}
-        </h2>
-        <p>
-          {{
-            registered
-              ? "帳號已建立，請登入後開始使用。"
-              : "填寫以下資料，加入 Curio。"
-          }}
-        </p>
+    <section
+      class="auth-card"
+      :aria-labelledby="
+        registered ? 'register-success-title' : 'register-form-title'
+      "
+    >
+      <header v-if="!registered">
+        <h2 id="register-form-title">註冊資料</h2>
+        <p>填寫以下資料，加入 Curio。</p>
       </header>
 
       <div
         v-if="registered"
         id="registration-success"
-        class="auth-success"
+        class="auth-success register-success"
         tabindex="-1"
         role="status"
       >
-        <CheckCircle2 :size="40" aria-hidden="true" />
-        <p>註冊成功！</p>
-        <p>請使用剛才建立的電子郵件與密碼登入。</p>
-        <RouterLink class="auth-intro__link" :to="loginTarget">
+        <div class="register-success__symbol" aria-hidden="true">
+          <CheckCircle2 :size="32" :stroke-width="1.8" />
+        </div>
+        <h1 id="register-success-title">註冊完成</h1>
+        <p class="register-success__description">
+          使用下方電子郵件與密碼登入。
+        </p>
+        <dl class="register-success__account">
+          <dt>登入電子郵件</dt>
+          <dd>{{ values.email.trim().toLowerCase() }}</dd>
+        </dl>
+        <RouterLink class="register-success__login" :to="loginTarget">
           前往登入
+        </RouterLink>
+        <RouterLink class="register-success__browse" to="/products">
+          繼續瀏覽商品
         </RouterLink>
       </div>
 
@@ -245,3 +258,87 @@ async function submit() {
 </template>
 
 <style scoped src="../styles/auth.css"></style>
+
+<style scoped>
+.auth-view.register-view--complete {
+  max-width: 34rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: clamp(2rem, 6vw, 4.5rem);
+}
+.register-view--complete .auth-card {
+  padding: clamp(1.5rem, 5vw, 3rem);
+}
+.register-success {
+  justify-items: center;
+  gap: 0;
+  text-align: center;
+}
+.register-success__symbol {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 1.5rem;
+  border-radius: 50%;
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface));
+}
+.register-success h1 {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+}
+.register-success .register-success__description {
+  margin: 0.75rem 0 1.75rem;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+.register-success__account {
+  width: 100%;
+  margin: 0;
+  border-block: 1px solid var(--color-border);
+  padding-block: 1rem;
+}
+.register-success__account dt {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+.register-success__account dd {
+  margin: 0.35rem 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.register-success__login {
+  display: inline-flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1.75rem;
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 1rem;
+  color: var(--color-surface);
+  background: var(--color-ink);
+  font-weight: 600;
+  transition: background-color var(--transition);
+}
+.register-success__login:hover {
+  background: var(--color-muted);
+}
+.register-success__login:active {
+  background: var(--color-ink);
+}
+.register-success__browse {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.register-success__browse:hover {
+  color: var(--color-ink);
+}
+</style>
