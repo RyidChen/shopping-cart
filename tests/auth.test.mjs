@@ -409,8 +409,19 @@ test("註冊驗證與後端一致，保留密碼空白並檢查確認密碼", ()
     "password",
   ]);
   assert.ok(
-    validateRegistration({ ...registration, name: "a".repeat(51) }).name,
+    validateRegistration({ ...registration, name: "名".repeat(21) }).name,
   );
+  for (const password of ["Aa123456", "Aa1" + "a".repeat(17)]) {
+    assert.deepEqual(
+      validateRegistration({
+        ...registration,
+        name: "名".repeat(20),
+        password,
+        confirmPassword: password,
+      }),
+      {},
+    );
+  }
   assert.ok(
     validateRegistration({
       ...registration,
@@ -422,7 +433,8 @@ test("註冊驗證與後端一致，保留密碼空白並檢查確認密碼", ()
     "lowercase123",
     "UPPERCASE123",
     "NoDigitsHere",
-    `Aa1${"a".repeat(126)}`,
+    "Aa12345",
+    `Aa1${"a".repeat(18)}`,
   ]) {
     assert.ok(
       validateRegistration({

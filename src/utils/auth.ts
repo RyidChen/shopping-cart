@@ -25,19 +25,19 @@ export function validateRegistration(
 ): RegistrationErrors {
   const errors: RegistrationErrors = {};
   if (!values.name.trim()) errors.name = "請輸入會員名稱";
-  else if (values.name.length > 50) errors.name = "會員名稱最多 50 個字";
+  else if (values.name.length > 20) errors.name = "會員名稱最多 20 個字";
   // 依畫面順序加入錯誤，送出時可將焦點移到最上方的無效欄位。
   Object.assign(errors, validateLogin(values));
   if (values.email.length > 254) errors.email = "電子郵件最多 254 個字元";
   if (
     values.password &&
     (values.password.length < 8 ||
-      values.password.length > 128 ||
+      values.password.length > 20 ||
       !/[A-Z]/.test(values.password) ||
       !/[a-z]/.test(values.password) ||
       !/[0-9]/.test(values.password))
   ) {
-    errors.password = "密碼須為 8～128 個字元，並包含大小寫英文字母及數字";
+    errors.password = "密碼須為 8～20 個字元，並包含大小寫英文字母及數字";
   }
   if (!values.confirmPassword) errors.confirmPassword = "請再次輸入密碼";
   else if (values.confirmPassword !== values.password)

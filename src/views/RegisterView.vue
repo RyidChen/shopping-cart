@@ -120,7 +120,7 @@ async function submit() {
                 name="name"
                 type="text"
                 autocomplete="name"
-                maxlength="50"
+                maxlength="20"
                 required
                 :aria-invalid="Boolean(errors.name)"
                 :aria-describedby="
@@ -172,7 +172,7 @@ async function submit() {
                   :type="showPassword ? 'text' : 'password'"
                   autocomplete="new-password"
                   minlength="8"
-                  maxlength="128"
+                  maxlength="20"
                   required
                   :aria-invalid="Boolean(errors.password)"
                   :aria-describedby="
@@ -193,7 +193,7 @@ async function submit() {
                 </button>
               </div>
               <p id="register-password-help" class="auth-field__help">
-                8～128 個字元，包含大小寫英文字母與數字。
+                8～20 個字元，包含大小寫英文字母與數字。
               </p>
               <p
                 v-if="errors.password"
@@ -211,7 +211,7 @@ async function submit() {
                 name="confirmPassword"
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="new-password"
-                maxlength="128"
+                maxlength="20"
                 required
                 :aria-invalid="Boolean(errors.confirmPassword)"
                 :aria-describedby="
