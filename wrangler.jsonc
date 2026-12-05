@@ -1,7 +1,7 @@
 {
   "name": "shopping-cart",
   "main": "worker.js",
-  "compatibility_date": "2026-12-06",
+  "compatibility_date": "2026-12-05",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
