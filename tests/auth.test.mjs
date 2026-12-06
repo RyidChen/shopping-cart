@@ -213,7 +213,7 @@ test("API 的未登入、限流、伺服器及網路失敗不會被當成登入�
 test("API 請求逾時會中止並提供可重試提示", async (t) => {
   const controller = new AbortController();
   t.mock.method(AbortSignal, "timeout", (duration) => {
-    assert.equal(duration, 15_000);
+    assert.equal(duration, 75_000);
     return controller.signal;
   });
   globalThis.fetch = async (_url, options) => {
@@ -278,11 +278,11 @@ test("store 錯誤可恢復，登出請求失敗仍保留會員", async () => {
     throw new Error("無法連線");
   };
   await auth.restoreSession();
-  assert.equal(auth.user, null);
-  assert.equal(auth.error, "無法連線");
+  assert.equal(auth.isAuthenticated, true);
+  assert.equal(auth.sessionError, "無法連線");
 });
 
-test("會員頁守衛還原狀態，訪客登入後回到原頁，會員不重複進入登入頁", async () => {
+test("會員頁在背景還原登入，會員不重複進入登入頁", async () => {
   const pinia = createPinia();
   const router = createRouter({
     history: createMemoryHistory(),
@@ -295,40 +295,49 @@ test("會員頁守衛還原狀態，訪客登入後回到原頁，會員不重�
   });
   registerAuthGuard(router, pinia);
   await router.push("/account?tab=profile");
-  assert.equal(router.currentRoute.value.path, "/login");
-  assert.equal(
-    router.currentRoute.value.query.redirect,
-    "/account?tab=profile",
-  );
-  const auth = useAuthStore(pinia);
-  await auth.login(demoCredentials);
-  await router.push(getAuthRedirect(router.currentRoute.value.query.redirect));
   assert.equal(router.currentRoute.value.fullPath, "/account?tab=profile");
+  const auth = useAuthStore(pinia);
+  assert.equal(auth.isAuthenticated, false);
+  await auth.login(demoCredentials);
   await router.push("/login?redirect=/cart");
   assert.equal(router.currentRoute.value.path, "/cart");
   await auth.logout();
   await router.push("/account");
-  assert.equal(router.currentRoute.value.path, "/login");
+  assert.equal(router.currentRoute.value.path, "/account");
   assert.equal(auth.user, null);
 });
 
-test("會員頁每次進入重新確認登入，過期或 API 401 導回登入頁", async () => {
+test("會員中心在背景確認登入，API 確認未登入時清除會員並保留原頁", async () => {
   const pinia = createPinia();
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: "/", component: {} },
       { path: "/login", component: {}, meta: { guestOnly: true } },
-      { path: "/account", component: {}, meta: { requiresAuth: true } },
+      {
+        path: "/account",
+        name: "account",
+        component: {},
+        meta: { requiresAuth: true },
+      },
     ],
   });
   registerAuthGuard(router, pinia);
   const auth = useAuthStore(pinia);
   await auth.login(demoCredentials);
   await router.push("/");
-  authService.getCurrentUser = async () => null;
+  let finishRestore;
+  authService.getCurrentUser = () =>
+    new Promise((resolve) => {
+      finishRestore = resolve;
+    });
   await router.push("/account");
-  assert.equal(router.currentRoute.value.path, "/login");
+  assert.equal(router.currentRoute.value.path, "/account");
+  assert.equal(auth.restoring, true);
+  assert.equal(auth.isAuthenticated, true);
+  finishRestore(null);
+  await Promise.resolve();
+  assert.equal(auth.restoring, false);
   assert.equal(auth.isAuthenticated, false);
 });
 

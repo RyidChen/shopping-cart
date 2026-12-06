@@ -3,6 +3,7 @@ import type {
   RegistrationDetails,
   RegistrationErrors,
 } from "../utils/auth.ts";
+import { apiTimeout } from "./apiTiming.ts";
 
 export type AuthUser = { id: string; name: string; email: string };
 
@@ -104,7 +105,7 @@ export function createAuthService(apiBaseUrl = "") {
     credentials?: LoginCredentials | RegistrationDetails,
   ) {
     let response: Response;
-    const signal = AbortSignal.timeout(15_000);
+    const signal = AbortSignal.timeout(apiTimeout);
     const headers: Record<string, string> = { Accept: "application/json" };
     // Cookie 的寫入請求需要自訂標頭，讓後端搭配精確 CORS 阻擋跨站表單操作。
     if (method === "POST") headers["X-Requested-With"] = "XMLHttpRequest";

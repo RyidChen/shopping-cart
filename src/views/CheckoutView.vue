@@ -3,6 +3,7 @@
 import { nextTick, onMounted, reactive, ref } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import CheckoutLoginDialog from "../components/CheckoutLoginDialog.vue";
+import ApiLoadingStatus from "../components/ApiLoadingStatus.vue";
 import { isDemoUser } from "../services/authService";
 import { orderService, OrderSubmissionError } from "../services/orderService";
 import { useAuthStore } from "../stores/auth";
@@ -77,6 +78,7 @@ async function submit() {
   submitError.value = "";
   const member = auth.user;
   if (!member) {
+    if (auth.restoring || auth.sessionError) return;
     loginDialog.value?.show();
     return;
   }
@@ -124,8 +126,7 @@ async function submit() {
   } catch (error) {
     if (confirmedOrder.value) return; // 導覽失敗時仍可開啟已確認的訂單。
     if (error instanceof OrderSubmissionError && error.status === 401) {
-      auth.revision++;
-      auth.user = null;
+      auth.expireSession();
       loginDialog.value?.show();
       return;
     }
@@ -272,6 +273,17 @@ async function submit() {
           <p v-if="submitError" class="checkout-form__alert" role="alert">
             {{ submitError }}
           </p>
+          <ApiLoadingStatus v-if="submitting" label="訂單送出中…" />
+          <ApiLoadingStatus
+            v-else-if="!auth.user && auth.restoring"
+            label="正在確認登入狀態…"
+          />
+          <div v-else-if="!auth.user && auth.sessionError">
+            <p role="status">{{ auth.sessionError }}</p>
+            <button type="button" @click="auth.restoreSession()">
+              重新確認登入狀態
+            </button>
+          </div>
           <RouterLink v-if="submitError" to="/account/orders"
             >查看訂單紀錄 →</RouterLink
           >
@@ -284,7 +296,14 @@ async function submit() {
           >
             訂單已建立，查看明細
           </RouterLink>
-          <button v-else type="submit" :disabled="submitting">
+          <button
+            v-else
+            type="submit"
+            :disabled="
+              submitting ||
+              (!auth.user && (auth.restoring || !!auth.sessionError))
+            "
+          >
             {{ submitting ? "建立訂單中…" : "送出訂單" }}
           </button>
         </form>

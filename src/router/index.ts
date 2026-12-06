@@ -30,6 +30,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: "/order/:orderNumber",
     name: "order-success",
+    meta: { requiresAuth: true },
     component: () => import("../views/OrderSuccessView.vue"),
   },
   {
@@ -47,6 +48,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: "/account/orders",
     name: "order-history",
+    meta: { requiresAuth: true },
     component: () => import("../views/OrderHistoryView.vue"),
   },
   {

@@ -105,7 +105,6 @@ test("網路失敗、HTML、格式錯誤和未登入查詢都安全回空，不�
     },
     () => new Response("<html>GitHub Pages</html>"),
     () => Response.json({ orders: [order, null], hasMore: true }),
-    () => new Response(null, { status: 401 }),
   ]) {
     globalThis.fetch = async () => respond();
     assert.deepEqual(await service.list(real, 1), {
@@ -113,9 +112,14 @@ test("網路失敗、HTML、格式錯誤和未登入查詢都安全回空，不�
       hasMore: false,
       unavailable: true,
     });
-    assert.equal(await service.get(real, order.orderNumber), null);
+    await assert.rejects(service.get(real, order.orderNumber));
     await assert.rejects(service.submit(real, cart, details, requestId));
   }
+  globalThis.fetch = async () => new Response(null, { status: 401 });
+  await assert.rejects(service.list(real, 1), { status: 401 });
+  await assert.rejects(service.get(real, order.orderNumber), { status: 401 });
+  globalThis.fetch = async () => new Response(null, { status: 404 });
+  assert.equal(await service.get(real, order.orderNumber), null);
   globalThis.fetch = () => assert.fail("訪客不應發送訂單請求");
   await assert.rejects(service.submit(null, cart, details, requestId), /登入/);
   assert.deepEqual(await service.list(null, 1), {

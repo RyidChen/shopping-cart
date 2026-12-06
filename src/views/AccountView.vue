@@ -12,6 +12,7 @@ import {
 import { computed, ref } from "vue";
 import { isNavigationFailure, useRouter } from "vue-router";
 import BaseButton from "../components/BaseButton.vue";
+import ApiLoadingStatus from "../components/ApiLoadingStatus.vue";
 import { isDemoUser } from "../services/authService";
 import { useAuthStore } from "../stores/auth";
 
@@ -47,6 +48,13 @@ async function logout() {
     <p v-if="auth.error || navigationError" class="account-error" role="alert">
       {{ auth.error || navigationError }}
     </p>
+    <ApiLoadingStatus v-if="auth.restoring" label="正在確認登入狀態…" />
+    <div v-else-if="auth.sessionError">
+      <p role="status">{{ auth.sessionError }}</p>
+      <BaseButton variant="secondary" @click="auth.restoreSession()"
+        >重新確認登入狀態</BaseButton
+      >
+    </div>
 
     <div v-if="auth.user" class="account-layout">
       <!-- 手機將側欄改為上方導覽；所有連結只指向目前已可使用的功能。 -->

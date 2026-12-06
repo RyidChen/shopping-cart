@@ -4,6 +4,7 @@ import { CheckCircle2, Eye, EyeOff } from "@lucide/vue";
 import { computed, nextTick, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 import BaseButton from "../components/BaseButton.vue";
+import ApiLoadingStatus from "../components/ApiLoadingStatus.vue";
 import { useAuthStore } from "../stores/auth";
 import {
   getAuthRedirect,
@@ -247,6 +248,7 @@ async function submit() {
             <BaseButton type="submit" :loading="submitting">
               {{ submitting ? "建立帳號中…" : "建立帳號" }}
             </BaseButton>
+            <ApiLoadingStatus v-if="submitting" label="註冊中…" />
           </fieldset>
         </form>
         <p class="auth-links">

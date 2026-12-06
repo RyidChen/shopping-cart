@@ -2,8 +2,14 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import ApiLoadingStatus from "../components/ApiLoadingStatus.vue";
+import BaseButton from "../components/BaseButton.vue";
 import { isDemoUser } from "../services/authService";
-import { orderService, type OrderRecord } from "../services/orderService";
+import {
+  orderService,
+  OrderSubmissionError,
+  type OrderRecord,
+} from "../services/orderService";
 import { useAuthStore } from "../stores/auth";
 import { formatCurrency, formatOrderDate } from "../utils/format";
 
@@ -11,22 +17,33 @@ const route = useRoute();
 const auth = useAuthStore();
 const order = ref<OrderRecord | null>(null);
 const loading = ref(false);
+const unavailable = ref(false);
+const retry = ref(0);
 watch(
-  [() => auth.user?.id, () => route.params.orderNumber],
+  [() => auth.user?.id, () => route.params.orderNumber, retry],
   async ([, number], _, onCleanup) => {
     let current = true;
     onCleanup(() => {
       current = false;
     });
     order.value = null;
+    unavailable.value = false;
     loading.value = !!auth.user;
-    const result =
-      typeof number === "string"
-        ? await orderService.get(auth.user, number)
-        : null;
-    if (current) {
-      order.value = result;
-      loading.value = false;
+    try {
+      const result =
+        typeof number === "string"
+          ? await orderService.get(auth.user, number)
+          : null;
+      if (current) order.value = result;
+    } catch (error) {
+      if (!current) return;
+      if (error instanceof OrderSubmissionError && error.status === 401) {
+        auth.expireSession();
+      } else {
+        unavailable.value = true;
+      }
+    } finally {
+      if (current) loading.value = false;
     }
   },
   { immediate: true },
@@ -36,15 +53,24 @@ watch(
 <template>
   <main class="order-success">
     <div class="container">
-      <p v-if="loading" role="status">讀取訂單中…</p>
+      <ApiLoadingStatus v-if="loading" label="載入訂單明細中…" />
       <section
         v-else-if="!order"
         class="order-success__safe-state"
         role="status"
         aria-live="polite"
       >
-        <h1>無法取得訂單摘要</h1>
-        <p>目前查不到這張訂單，請確認已登入原下單帳號，或稍後再試。</p>
+        <h1>{{ unavailable ? "暫時無法載入訂單" : "無法取得訂單摘要" }}</h1>
+        <p>
+          {{
+            unavailable
+              ? "服務回應失敗，請稍後重試。"
+              : "目前查不到這張訂單，請確認已登入原下單帳號。"
+          }}
+        </p>
+        <BaseButton v-if="unavailable" variant="secondary" @click="retry++"
+          >重新載入</BaseButton
+        >
         <RouterLink to="/account/orders">返回訂單紀錄</RouterLink>
       </section>
 

@@ -4,6 +4,7 @@ import { Eye, EyeOff } from "@lucide/vue";
 import { nextTick, reactive, ref } from "vue";
 import { isNavigationFailure, useRoute, useRouter } from "vue-router";
 import BaseButton from "../components/BaseButton.vue";
+import ApiLoadingStatus from "../components/ApiLoadingStatus.vue";
 import { demoCredentials } from "../services/authService";
 import { useAuthStore } from "../stores/auth";
 import {
@@ -75,7 +76,7 @@ async function submit() {
         <h2 id="login-form-title">登入資料</h2>
         <p>使用電子郵件與密碼登入你的帳號。</p>
       </header>
-      <form novalidate :aria-busy="submitting" @submit.prevent="submit">
+      <form novalidate @submit.prevent="submit">
         <fieldset :disabled="submitting || auth.busy">
           <legend class="sr-only">登入資料</legend>
           <div class="auth-field">
@@ -146,6 +147,7 @@ async function submit() {
           <BaseButton id="login-submit" type="submit" :loading="submitting">
             {{ submitting ? "登入中…" : "登入" }}
           </BaseButton>
+          <ApiLoadingStatus v-if="submitting" label="" />
         </fieldset>
       </form>
       <p class="auth-links">

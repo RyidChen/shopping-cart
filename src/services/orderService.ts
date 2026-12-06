@@ -1,4 +1,5 @@
 import { authApiBaseUrl, isDemoUser, type AuthUser } from "./authService.ts";
+import { apiTimeout } from "./apiTiming.ts";
 import type { CartItem } from "../stores/cart.ts";
 import type { OrderDetails, PaymentMethod } from "../utils/checkout.ts";
 
@@ -102,7 +103,7 @@ export function createOrderService(apiBaseUrl = "/api") {
     }
     const response = await fetch(url + path, {
       credentials: "include",
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(apiTimeout),
       method: payload ? "POST" : "GET",
       headers,
       body: payload ? JSON.stringify(payload) : undefined,
@@ -155,8 +156,9 @@ export function createOrderService(apiBaseUrl = "/api") {
             unavailable: false,
           };
         }
-      } catch {
-        // 讀取失敗一律顯示空清單，不讀取其他帳號或示範資料補位。
+      } catch (error) {
+        if (error instanceof OrderSubmissionError && error.status === 401)
+          throw error;
       }
       return emptyPage(true);
     },
@@ -176,11 +178,13 @@ export function createOrderService(apiBaseUrl = "/api") {
           user.id,
           "/" + encodeURIComponent(orderNumber),
         );
-        return isOrder(result) && result.orderNumber === orderNumber
-          ? result
-          : null;
-      } catch {
-        return null;
+        if (isOrder(result) && result.orderNumber === orderNumber)
+          return result;
+        throw new Error("訂單資料格式不正確。");
+      } catch (error) {
+        if (error instanceof OrderSubmissionError && error.status === 404)
+          return null;
+        throw error;
       }
     },
 

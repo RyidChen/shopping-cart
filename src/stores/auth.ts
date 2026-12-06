@@ -22,6 +22,8 @@ export const useAuthStore = defineStore("auth", {
   state: () => ({
     user: null as AuthUser | null,
     initialized: false,
+    restoring: false,
+    sessionError: "",
     busy: false,
     error: "",
     registrationErrors: {} as RegistrationErrors,
@@ -51,33 +53,46 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
+    expireSession() {
+      this.revision++;
+      this.initialized = true;
+      this.restoring = false;
+      this.sessionError = "";
+      this.user = null;
+    },
     async restoreSession() {
+      if (this.restoring || this.busy) return;
       const revision = ++this.revision;
       // 表示已啟動首次還原，公開頁面不必重複發送同一查詢。
       this.initialized = true;
+      this.restoring = true;
+      this.sessionError = "";
       try {
         const user = await authService.getCurrentUser();
         // 登入、登出或較新的查詢已發生時，捨棄舊回應，避免把登出的會員重新登入。
         if (revision !== this.revision) return;
         this.user = user;
-        this.error = "";
       } catch (error) {
         if (revision !== this.revision) return;
-        this.user = null;
-        this.error =
+        // 連線失敗時保留已知會員。只有 API 確認未登入才清除。
+        this.sessionError =
           error instanceof Error ? error.message : "無法確認登入狀態，請重試。";
+      } finally {
+        if (revision === this.revision) this.restoring = false;
       }
     },
     async login(credentials: LoginCredentials): Promise<boolean> {
       if (this.busy) return false;
       const startedAt = Date.now();
       this.revision++;
+      this.restoring = false;
       this.busy = true;
       this.error = "";
       try {
         this.user = await authService.login(credentials);
         this.revision++;
         this.initialized = true;
+        this.sessionError = "";
         return true;
       } catch (error) {
         this.error =
@@ -92,13 +107,13 @@ export const useAuthStore = defineStore("auth", {
       if (this.busy) return false;
       const startedAt = Date.now();
       this.revision++;
+      this.restoring = false;
       this.busy = true;
       this.error = "";
       try {
         // API 登出成功才清除畫面，避免 Cookie 還有效卻顯示已登出。
         await authService.logout();
-        this.revision++;
-        this.user = null;
+        this.expireSession();
         return true;
       } catch (error) {
         this.error =

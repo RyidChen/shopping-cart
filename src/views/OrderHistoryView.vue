@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import BaseButton from "../components/BaseButton.vue";
+import ApiLoadingStatus from "../components/ApiLoadingStatus.vue";
 import EmptyState from "../components/EmptyState.vue";
 import { isDemoUser } from "../services/authService";
-import { orderService, type OrderPage } from "../services/orderService";
+import {
+  orderService,
+  OrderSubmissionError,
+  type OrderPage,
+} from "../services/orderService";
 import { useAuthStore } from "../stores/auth";
 import { formatCurrency, formatOrderDate } from "../utils/format";
 
@@ -27,10 +32,19 @@ watch(
     });
     result.value = { orders: [], hasMore: false, unavailable: false };
     loading.value = !!auth.user;
-    const next = await orderService.list(auth.user, page.value);
-    if (current) {
-      result.value = next;
-      loading.value = false;
+    try {
+      const next = await orderService.list(auth.user, page.value);
+      if (current) result.value = next;
+    } catch (error) {
+      if (
+        current &&
+        error instanceof OrderSubmissionError &&
+        error.status === 401
+      ) {
+        auth.expireSession();
+      }
+    } finally {
+      if (current) loading.value = false;
     }
   },
   { immediate: true },
@@ -53,24 +67,13 @@ watch(
       </p>
     </header>
 
-    <p v-if="loading" role="status">讀取訂單中…</p>
-    <EmptyState
-      v-else-if="!auth.user"
-      title="目前沒有訂單"
-      :message="
-        auth.error
-          ? '暫時無法確認登入狀態，請稍後再試。'
-          : '登入後即可查看你的訂單紀錄。'
-      "
-      action-label="前往登入"
-      to="/login?redirect=/account/orders"
-    />
+    <ApiLoadingStatus v-if="loading" label="載入訂單中…" />
     <EmptyState
       v-else-if="!result.orders.length"
-      title="目前沒有訂單"
+      :title="result.unavailable ? '暫時無法載入訂單' : '目前沒有訂單'"
       :message="
         result.unavailable
-          ? '暫時無法載入訂單，請稍後重試。'
+          ? '服務回應失敗，請稍後重試。'
           : '送出訂單後，會顯示在這裡。'
       "
       :action-label="result.unavailable ? undefined : '瀏覽商品'"
@@ -88,9 +91,7 @@ watch(
           }}</time>
           <h2>{{ order.orderNumber }}</h2>
           <p>
-            {{
-              order.items.reduce((sum, item) => sum + item.quantity, 0)
-            }}
+            {{ order.items.reduce((sum, item) => sum + item.quantity, 0) }}
             件商品 · {{ formatCurrency(order.subtotal) }}
           </p>
         </div>
